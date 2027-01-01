@@ -100,17 +100,21 @@ async function queryQuiet(sql: string, params?: any[]): Promise<void> {
 
 export async function initDB(): Promise<void> {
   try {
-    // ── Drop all dead legacy memecoin tables to immediately reclaim space on Neon ─────
-    await queryQuiet(`DROP TABLE IF EXISTS diag_transactions CASCADE;`);
-    await queryQuiet(`DROP TABLE IF EXISTS diag_tokens CASCADE;`);
-    await queryQuiet(`DROP TABLE IF EXISTS diag_errors CASCADE;`);
-    await queryQuiet(`DROP TABLE IF EXISTS detected_migrations CASCADE;`);
-    await queryQuiet(`DROP TABLE IF EXISTS tokens CASCADE;`);
-    await queryQuiet(`DROP TABLE IF EXISTS sniper_positions CASCADE;`);
-    await queryQuiet(`DROP TABLE IF EXISTS positions CASCADE;`);
-    await queryQuiet(`DROP TABLE IF EXISTS token_analysis CASCADE;`);
-    await queryQuiet(`DROP TABLE IF EXISTS token_activity CASCADE;`);
-    await queryQuiet(`DROP TABLE IF EXISTS trade_signals CASCADE;`);
+    // ── Drop all dead legacy memecoin tables in a single round-trip to reclaim space on Neon ─────
+    await queryQuiet(`
+      DROP TABLE IF EXISTS
+        diag_transactions,
+        diag_tokens,
+        diag_errors,
+        detected_migrations,
+        tokens,
+        sniper_positions,
+        positions,
+        token_analysis,
+        token_activity,
+        trade_signals
+      CASCADE;
+    `);
 
     // Ensure paper_positions table exists with all required columns
     await queryQuiet(`

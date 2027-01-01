@@ -30,13 +30,13 @@ function bindServer(server: http.Server, port: number): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  await initDB();
-
   const server = http.createServer(app);
   initWebSocket(server);
 
-  // Bind the port FIRST — if another instance already owns it, throw here
-  // so main() rejects and we exit before any services are started.
+  // Bind the port FIRST — so Render immediately sees the service as healthy
+  // (/api/health responds 200 OK in <50ms) instead of timing out with 503 while
+  // Neon Postgres wakes up or initDB runs. Also exits immediately on EADDRINUSE
+  // before any services are started.
   await bindServer(server, PORT);
   logger.info({ port: PORT }, 'Altcoin Trading Bot API running');
 
@@ -45,6 +45,9 @@ async function main(): Promise<void> {
   server.on('error', (err) => {
     logger.error({ err }, 'HTTP server runtime error');
   });
+
+  // Initialize DB schema after port is bound so cold starts never block health checks
+  await initDB();
 
   // Start Altcoin Market Scanner & Paper Trading Engine
   startAltcoinScanner().catch((err) => logger.error({ err }, 'Failed to start altcoin scanner'));
